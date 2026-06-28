@@ -161,14 +161,36 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
       }
 
-      // Simulazione invio: mostra il messaggio di successo
-      form.reset();
-      successMsg.classList.add('active');
+      // Disabilita il pulsante durante l'invio
+      var submitBtn = form.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = 'Invio in corso... <i class="fas fa-spinner fa-spin"></i>';
 
-      // Nasconde il messaggio dopo 5 secondi
-      setTimeout(function () {
-        successMsg.classList.remove('active');
-      }, 5000);
+      // Invio reale a Formspree
+      fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { 'Accept': 'application/json' }
+      })
+      .then(function (response) {
+        if (response.ok) {
+          form.reset();
+          successMsg.classList.add('active');
+          setTimeout(function () { successMsg.classList.remove('active'); }, 5000);
+        } else {
+          return response.json().then(function (data) {
+            var msg = (data.errors && data.errors.map(function (err) { return err.message; }).join(', ')) || "Errore durante l'invio. Riprova.";
+            showFormError(msg);
+          });
+        }
+      })
+      .catch(function () {
+        showFormError('Errore di rete. Controlla la connessione e riprova.');
+      })
+      .finally(function () {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = 'Invia messaggio <i class="fas fa-paper-plane"></i>';
+      });
     });
   }
 
@@ -196,7 +218,30 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
   /* -----------------------------------------------
-     7. ANNO CORRENTE NEL FOOTER
+     7. FAQ — accordion toggle
+     ----------------------------------------------- */
+  document.querySelectorAll('.faq-question').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var item = btn.closest('.faq-item');
+      var isOpen = item.classList.contains('open');
+
+      // Chiude tutti gli altri item aperti
+      document.querySelectorAll('.faq-item.open').forEach(function (openItem) {
+        openItem.classList.remove('open');
+        openItem.querySelector('.faq-question').setAttribute('aria-expanded', 'false');
+      });
+
+      // Apre/chiude quello cliccato
+      if (!isOpen) {
+        item.classList.add('open');
+        btn.setAttribute('aria-expanded', 'true');
+      }
+    });
+  });
+
+
+  /* -----------------------------------------------
+     8. ANNO CORRENTE NEL FOOTER
      Aggiorna automaticamente l'anno nel copyright
      ----------------------------------------------- */
   const footerYear = document.querySelector('.footer-bottom p');
